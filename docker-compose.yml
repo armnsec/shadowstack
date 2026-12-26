@@ -1,0 +1,28 @@
+# ShadowStack range — deliberately vulnerable. Lab use only.
+#
+#   edge  (nginx)  :8080 on the host  -> the only published entrypoint
+#   app   (Flask)  internal only      -> the public InvoiceHub API
+#   metadata (Flask) internal only    -> reachable ONLY from inside the network
+#                                         (this is what the SSRF chains to)
+services:
+  edge:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./services/edge/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    depends_on: [app]
+
+  app:
+    build: ./services/app
+    environment:
+      JWT_SECRET: invoicehub-dev-secret
+      METADATA_URL: http://metadata:8000
+    depends_on: [metadata]
+    # No published ports: the app is only reachable through the edge.
+
+  metadata:
+    build: ./services/metadata
+    environment:
+      INTERNAL_ADMIN_TOKEN: int_adm_7f3a9c2e8b14d6
+    # No published ports: internal-only on purpose.
